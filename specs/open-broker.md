@@ -26,7 +26,7 @@ Nothing in the protocol blocks this. The broker already works across registrable
 
 Mirrors HCCS's (`~/c/hccs/auth`, branch `hccs`, a peer of OA's branches kept in step by cherry-picks):
 
-- Worktree `~/c/rac/auth`, branch `rac`, pushed to a runsascoded repo (public, like hudcostreets/auth, or private: Ryan's call).
+- Worktree `~/c/rac/auth`, branch `rac`, pushed to [runsascoded/auth] (public, like hudcostreets/auth; `rac` is its default branch, remote `r`).
 - `broker/wrangler.toml`: name `rac-auth`, RAC's Cloudflare account, route `auth.rbw.sh` (custom domain), D1 `rac-auth`; vars `ORG_NAME = "rbw.sh"`, `WORKSPACE_DOMAIN = "*"`, `ADMIN_EMAILS = "ryan@runsascoded.com"`, `CLIENT_REDIRECT_DOMAIN = "rbw.sh,runsascoded.com"`.
 - Google client "RAC Auth (auth.rbw.sh)" in GCP project `runsascoded`, redirect `https://auth.rbw.sh/auth/google/callback`. The consent screen must be **External** and **In production**: "Testing" status admits only listed test users, with 7-day grants. `openid email profile` are non-sensitive scopes, so publishing needs no Google verification review.
 - First clients, in order: air.rbw.sh (awair; its worker gate currently signs in with Google directly, so it switches to the broker relying-party routes), disk.rbw.sh and r2.rbw.sh (disky, already an oa/auth app with the OA-broker cookies), watchy.rbw.sh, rbw.sh.
@@ -37,9 +37,17 @@ RAC's broker is live at `https://auth.rbw.sh`: Worker `rac-auth` (version `f3354
 
 The live Worker runs the code as of `7623c84`, the change before OA took it as `6d80915` (which made open mode `WORKSPACE_DOMAIN = "*"`, now set here). The next deploy also brings `1ccf23d` (verified actions); its `migrations/0012_pending_auth_ref.sql` is optional for the broker (nothing in `broker/src` reads `pending_auth`), and `pnpm db:remote` just keeps the D1 in step with `migrations/`.
 
-Smoke-checked: the home page is "rbw.sh sign-in"; discovery's issuer is `https://auth.rbw.sh`; `/auth/google/start` redirects to Google with the new client, no `hd`, and `openid email profile`. Still to check below: an interactive sign-in, a refused unverified email, and zero-click across apps (needs a first registered client).
+Smoke-checked: the home page is "rbw.sh sign-in"; discovery's issuer is `https://auth.rbw.sh`; `/auth/google/start` redirects to Google with the new client, no `hd`, and `openid email profile`.
+
+First client: `awair` ("Awair dashboard (air.rbw.sh)"), callbacks `https://api.air.rbw.sh/api/auth/oa/callback` and `http://localhost:5151/api/auth/oa/callback`. First interactive sign-in: 2026-12-25 19:47 UTC, ryan@runsascoded.com through air.rbw.sh's CO₂ gate (one `signin` in `access_log`, one spent code). Still to check below: a gmail.com account, a refused unverified email, and zero-click across apps (needs a second client).
 
 The `runsascoded` project's consent-screen branding, shared by every client in it (awair-serve, disk-tree m3, this one), is now app name "rbw.sh" and home page `https://rbw.sh` (was "disk-tree m3" / disk.rbw.sh). The console says branding is shown to users only once Google verifies it ("Verify branding"), not done.
+
+## Next (RAC)
+
+- Register the next clients as their apps adopt `oa-login` with `OA_LOGIN_ISSUER = "https://auth.rbw.sh"`: disk.rbw.sh and r2.rbw.sh (disky), watchy.rbw.sh, rbw.sh. The second one makes the zero-click check possible.
+- Redeploy (in `broker/`: `pnpm run deploy`, then `pnpm db:remote` for 0012) when an app first uses verified actions, or whenever OA's broker changes are worth taking.
+- Optional: "Verify branding" with Google; delete the unused "awair-serve (air.rbw.sh)" client in GCP project `runsascoded`.
 
 ## Acceptance
 
@@ -51,6 +59,7 @@ The `runsascoded` project's consent-screen branding, shared by every client in i
 - Host move: during the dual-host period an app on the old issuer and one on the new both sign in; after the switch, the old host's 308 doesn't break any app.
 
 [`oauth-client-iac`]: done/oauth-client-iac.md
+[runsascoded/auth]: https://github.com/runsascoded/auth
 [cross-service-sso]: cross-service-sso.md
 [verified-actions]: done/verified-actions.md
 [phone-verification]: phone-verification.md
