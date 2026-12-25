@@ -463,7 +463,7 @@ describe('oa-client.mjs', () => {
       ['a.pages.dev', 'b.pages.dev'],
       [],
       [],
-      ['oa-gcs-usage.pages.dev', 'oa-cw-s3-usage.pages.dev', 'oa-hf-usage.pages.dev', 'oa-r2-usage.pages.dev'],
+      [],
     ])
   })
 
@@ -472,7 +472,7 @@ describe('oa-client.mjs', () => {
       redirectDomains('[vars]\nCLIENT_REDIRECT_DOMAIN = "HCCS.dev"\n'),
       redirectDomains('[vars]\nCLIENT_REDIRECT_DOMAIN = "rbw.sh, RunsAsCoded.com"\n'),
       redirectDomains(readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8')),
-    ]).toEqual([['hccs.dev'], ['rbw.sh', 'runsascoded.com'], ['oa.dev']])
+    ]).toEqual([['hccs.dev'], ['rbw.sh', 'runsascoded.com'], ['rbw.sh', 'runsascoded.com']])
     expect(() => redirectDomains('[vars]\n# CLIENT_REDIRECT_DOMAIN = "oa.dev"\n')).toThrow('wrangler.toml sets no CLIENT_REDIRECT_DOMAIN')
   })
 

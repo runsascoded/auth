@@ -31,6 +31,16 @@ Mirrors HCCS's (`~/c/hccs/auth`, branch `hccs`, a peer of OA's branches kept in 
 - Google client "RAC Auth (auth.rbw.sh)" in GCP project `runsascoded`, redirect `https://auth.rbw.sh/auth/google/callback`. The consent screen must be **External** and **In production**: "Testing" status admits only listed test users, with 7-day grants. `openid email profile` are non-sensitive scopes, so publishing needs no Google verification review.
 - First clients, in order: air.rbw.sh (awair; its worker gate currently signs in with Google directly, so it switches to the broker relying-party routes), disk.rbw.sh and r2.rbw.sh (disky, already an oa/auth app with the OA-broker cookies), watchy.rbw.sh, rbw.sh.
 
+## Deployed (2026-12-25)
+
+RAC's broker is live at `https://auth.rbw.sh`: Worker `rac-auth` (version `f335416e`), D1 `rac-auth` (`9d42b782-691a-4dc6-9f2b-59c4a36a0d20`, migrations 0001–0011 plus the provider SQL), secrets `SESSION_SECRET`, `OIDC_SIGNING_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. Google client "rac-auth (auth.rbw.sh)" in GCP project `runsascoded`, whose consent screen was already External and In production. Deploy token: Cloudflare account token "rac-auth deploy (auth.rbw.sh)", as `CLOUDFLARE_ADMIN_TOKEN` in this worktree's `.envrc`.
+
+The live Worker runs the code as of `7623c84`, the change before OA took it as `6d80915` (which made open mode `WORKSPACE_DOMAIN = "*"`, now set here). The next deploy also brings `1ccf23d` (verified actions); its `migrations/0012_pending_auth_ref.sql` is optional for the broker (nothing in `broker/src` reads `pending_auth`), and `pnpm db:remote` just keeps the D1 in step with `migrations/`.
+
+Smoke-checked: the home page is "rbw.sh sign-in"; discovery's issuer is `https://auth.rbw.sh`; `/auth/google/start` redirects to Google with the new client, no `hd`, and `openid email profile`. Still to check below: an interactive sign-in, a refused unverified email, and zero-click across apps (needs a first registered client).
+
+The `runsascoded` project's consent-screen branding, shared by every client in it (awair-serve, disk-tree m3, this one), is now app name "rbw.sh" and home page `https://rbw.sh` (was "disk-tree m3" / disk.rbw.sh). The console says branding is shown to users only once Google verifies it ("Verify branding"), not done.
+
 ## Acceptance
 
 - Open mode (`*`): a gmail.com account signs in at the broker and reaches an app; an app whose policy doesn't admit that email refuses it locally (so broker identity alone grants nothing). `email_verified: false` is refused at the broker.

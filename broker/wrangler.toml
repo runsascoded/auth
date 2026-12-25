@@ -1,41 +1,42 @@
-# OA's sign-in broker: an OIDC provider (`@open-athena/auth/provider`) over a
-# Google-only gate restricted to the openathena.ai Workspace. See README.md.
-name = "oa-login"
-# OA's Cloudflare account; `scripts/oa-wrangler.sh` uses it over an ambient $CLOUDFLARE_ACCOUNT_ID.
-account_id = "74981a43be0de7712369306c7b19133d"
+# RAC's sign-in broker (auth.rbw.sh): an OIDC provider (`@open-athena/auth/provider`) over a
+# Google-only gate open to any verified Google account. See README.md and specs/open-broker.md.
+name = "rac-auth"
+# RAC's Cloudflare account; `scripts/oa-wrangler.sh` uses it over an ambient $CLOUDFLARE_ACCOUNT_ID.
+account_id = "0dcad5654e9744de6616f74b8df4af63"
 main = "src/index.ts"
 compatibility_date = "2026-06-01"
 workers_dev = false
 
 # Creates the DNS record and certificate on deploy.
-routes = [{ pattern = "login.oa.dev", custom_domain = true }]
+routes = [{ pattern = "auth.rbw.sh", custom_domain = true }]
 
-# From `scripts/oa-wrangler.sh d1 create oa-login`.
+# From `scripts/oa-wrangler.sh d1 create rac-auth`.
 # Local dev doesn't need it: `wrangler dev` uses a local SQLite file.
 [[d1_databases]]
 binding = "DB"
-database_name = "oa-login"
-database_id = "90240ead-6119-4f86-967d-f2526baf7908"
+database_name = "rac-auth"
+database_id = "9d42b782-691a-4dc6-9f2b-59c4a36a0d20"
 migrations_dir = "../migrations"
 
 [vars]
-# Who runs this broker, as its pages name it: "OA sign-in".
-ORG_NAME = "OA"
-# Who may sign in: Google accounts whose id_token carries this Workspace `hd`.
-WORKSPACE_DOMAIN = "openathena.ai"
+# Who runs this broker, as its pages name it: "rbw.sh sign-in".
+ORG_NAME = "rbw.sh"
+# "*": an open broker. Any Google account with a verified email signs in; each app decides
+# what that person may do. (Unset or blank serves nothing.)
+WORKSPACE_DOMAIN = "*"
 # Who may use /admin (comma-separated).
-ADMIN_EMAILS = "ryan.williams@openathena.ai"
-# Callbacks /admin and scripts/oa-client.mjs accept must be https under this (or loopback).
-CLIENT_REDIRECT_DOMAIN = "oa.dev"
+ADMIN_EMAILS = "ryan@runsascoded.com"
+# Callbacks /admin and scripts/oa-client.mjs accept must be https under one of these (or loopback).
+CLIENT_REDIRECT_DOMAIN = "rbw.sh,runsascoded.com"
 # Hosts (comma-separated) whose one-label subdomains a preview client may cover with a
 # `https://*.<host>/<path>` callback: Cloudflare Pages projects' branch hosts, for PR previews.
 # Only that project's deployments serve under `<project>.pages.dev`. Adding one is a reviewed deploy.
-PREVIEW_HOST_SUFFIXES = "oa-gcs-usage.pages.dev,oa-cw-s3-usage.pages.dev,oa-hf-usage.pages.dev,oa-r2-usage.pages.dev"
+PREVIEW_HOST_SUFFIXES = ""
 
 # Secrets (`scripts/oa-wrangler.sh secret put <NAME>`):
 #   SESSION_SECRET        - HMAC key for the broker's session cookie, state and subject ids
 #   OIDC_SIGNING_KEY      - private RS256 JWK (`../scripts/oidc-signing-key.mjs | scripts/oa-wrangler.sh secret put OIDC_SIGNING_KEY`)
-#   GOOGLE_CLIENT_ID      - Google OAuth "Web application" client, callback https://login.oa.dev/auth/google/callback
+#   GOOGLE_CLIENT_ID      - Google OAuth "Web application" client, callback https://auth.rbw.sh/auth/google/callback
 #   GOOGLE_CLIENT_SECRET
 # Optional (disabled when absent):
 #   CLIENT_MANAGEMENT_GRANTS - JSON array of hash-only, expiring per-app capabilities; see ../docs/client-management.md
