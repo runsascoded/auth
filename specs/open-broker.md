@@ -39,13 +39,17 @@ The live Worker runs the code as of `7623c84`, the change before OA took it as `
 
 Smoke-checked: the home page is "rbw.sh sign-in"; discovery's issuer is `https://auth.rbw.sh`; `/auth/google/start` redirects to Google with the new client, no `hd`, and `openid email profile`.
 
-First client: `awair` ("Awair dashboard (air.rbw.sh)"), callbacks `https://api.air.rbw.sh/api/auth/oa/callback` and `http://localhost:5151/api/auth/oa/callback`. First interactive sign-in: 2026-12-25 19:47 UTC, ryan@runsascoded.com through air.rbw.sh's CO₂ gate (one `signin` in `access_log`, one spent code). Still to check below: a gmail.com account, a refused unverified email, and zero-click across apps (needs a second client).
+First client: `awair` ("Awair dashboard (air.rbw.sh)"), callbacks `https://api.air.rbw.sh/api/auth/oa/callback` and `http://localhost:5151/api/auth/oa/callback`. First interactive sign-in: 2026-12-25 19:47 UTC, ryan@runsascoded.com through air.rbw.sh's CO₂ gate (one `signin` in `access_log`, one spent code).
+
+Second client (2026-12-26): `disk-tree` ("disky (disk.rbw.sh)"), callbacks `https://disk.rbw.sh/auth/oa/callback`, `https://dev.disk.rbw.sh/auth/oa/callback` (Pages project `disk-tree-dev`, same client and secret) and `http://localhost:3263/auth/oa/callback`. disky deployed it at `a43a18cbb` with `OA_LOGIN_ISSUER = "https://auth.rbw.sh"`, `OA_LOGIN_CLIENT_ID = "disk-tree"` and `OA_LOGIN_NAME = "rbw.sh"` (the button reads "Sign in with rbw.sh"). In the same browser as the awair sign-in, one click on that button on each host signed in as ryan@runsascoded.com with no broker or Google page shown: two more spent codes (about 17:10 and 17:12 UTC) and no new `signin` in `access_log`, so the broker reused its session. disky's own policy still decides who gets in: `site/functions/auth/oa.test.ts` pins that an unlisted gmail.com address reaching it through this broker lands on `/?denied=` with no session. `disk-tree.pages.dev` and its per-deploy hosts can't be registered (outside `CLIENT_REDIRECT_DOMAIN`), so a signed-out visit there gets the broker's "redirect_uri is not registered" page; nobody uses those hosts.
+
+Still to check below: a gmail.com account through the broker, a refused unverified email, and zero-click proper. The disky check above took one click, since that browser already had disky sessions and its silent `prompt=none` attempt never fired, and both apps are under rbw.sh, not on different registrable domains. A live zero-click check needs a browser signed in at air.rbw.sh with no disk.rbw.sh session (disky's `silentSignIn.test.ts` covers the code path); the cross-domain one needs a client under runsascoded.com.
 
 The `runsascoded` project's consent-screen branding, shared by every client in it (awair-serve, disk-tree m3, this one), is now app name "rbw.sh" and home page `https://rbw.sh` (was "disk-tree m3" / disk.rbw.sh). The console says branding is shown to users only once Google verifies it ("Verify branding"), not done.
 
 ## Next (RAC)
 
-- Register the next clients as their apps adopt `oa-login` with `OA_LOGIN_ISSUER = "https://auth.rbw.sh"`: disk.rbw.sh and r2.rbw.sh (disky), watchy.rbw.sh, rbw.sh. The second one makes the zero-click check possible.
+- Register the next clients as their apps adopt `oa-login` with `OA_LOGIN_ISSUER = "https://auth.rbw.sh"`. Of the rest, none has a sign-in to port yet: r2.rbw.sh is public (`AUTH_MODE = "public"`), watchy.rbw.sh has no gate of its own, and rbw.sh has no site (MX records only).
 - Redeploy (in `broker/`: `pnpm run deploy`, then `pnpm db:remote` for 0012) when an app first uses verified actions, or whenever OA's broker changes are worth taking.
 - Optional: "Verify branding" with Google; delete the unused "awair-serve (air.rbw.sh)" client in GCP project `runsascoded`.
 
