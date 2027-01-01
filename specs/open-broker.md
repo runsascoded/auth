@@ -33,9 +33,9 @@ Mirrors HCCS's (`~/c/hccs/auth`, branch `hccs`, a peer of OA's branches kept in 
 
 ## Deployed (2026-12-25)
 
-RAC's broker is live at `https://auth.rbw.sh`: Worker `rac-auth` (version `f335416e`), D1 `rac-auth` (`9d42b782-691a-4dc6-9f2b-59c4a36a0d20`, migrations 0001–0011 plus the provider SQL), secrets `SESSION_SECRET`, `OIDC_SIGNING_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. Google client "rac-auth (auth.rbw.sh)" in GCP project `runsascoded`, whose consent screen was already External and In production. Deploy token: Cloudflare account token "rac-auth deploy (auth.rbw.sh)", as `CLOUDFLARE_ADMIN_TOKEN` in this worktree's `.envrc`.
+RAC's broker is live at `https://auth.rbw.sh`: Worker `rac-auth` (first deployed as version `f335416e`), D1 `rac-auth` (`9d42b782-691a-4dc6-9f2b-59c4a36a0d20`, migrations 0001–0011 plus the provider SQL), secrets `SESSION_SECRET`, `OIDC_SIGNING_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. Google client "rac-auth (auth.rbw.sh)" in GCP project `runsascoded`, whose consent screen was already External and In production. Deploy token: Cloudflare account token "rac-auth deploy (auth.rbw.sh)", as `CLOUDFLARE_ADMIN_TOKEN` in this worktree's `.envrc`.
 
-The live Worker runs the code as of `7623c84`, the change before OA took it as `6d80915` (which made open mode `WORKSPACE_DOMAIN = "*"`, now set here). The next deploy also brings `1ccf23d` (verified actions); its `migrations/0012_pending_auth_ref.sql` is optional for the broker (nothing in `broker/src` reads `pending_auth`), and `pnpm db:remote` just keeps the D1 in step with `migrations/`.
+That first deploy ran the code as of `7623c84`, the change before OA took it as `6d80915` (which made open mode `WORKSPACE_DOMAIN = "*"`, now set here). Since 2026-12-31 CI deploys it: every push to `rac` runs the tests, then `deploy-broker` in `.github/workflows/ci.yml` (in `broker/`: `pnpm db:remote`, then `pnpm run deploy`). The job is switched on in runsascoded/auth by the repo variable `BROKER_DEPLOY_BRANCH = rac`, with the deploy token as the repo secret `CLOUDFLARE_ADMIN_TOKEN`; OA and HCCS still deploy by hand. The first CI deploy took the Worker from `7623c84` to OA's `f6f98c2`. That brought verified actions (`1ccf23d`; its `migrations/0012_pending_auth_ref.sql` isn't read by `broker/src`, and `pnpm db:remote` just keeps the D1 in step with `migrations/`) and `__Host-` names for the Google sign-in's nonce and hint cookies (`376ee59`). The session cookie (`__Host-oa_login`) and consent cookie (`__Host-oa_preview_ok`) already had those names, so nobody was signed out.
 
 Smoke-checked: the home page is "rbw.sh sign-in"; discovery's issuer is `https://auth.rbw.sh`; `/auth/google/start` redirects to Google with the new client, no `hd`, and `openid email profile`.
 
@@ -50,7 +50,6 @@ The `runsascoded` project's consent-screen branding, shared by every client in i
 ## Next (RAC)
 
 - Register the next clients as their apps adopt `oa-login` with `OA_LOGIN_ISSUER = "https://auth.rbw.sh"`. Of the rest, none has a sign-in to port yet: r2.rbw.sh is public (`AUTH_MODE = "public"`), watchy.rbw.sh has no gate of its own, and rbw.sh has no site (MX records only).
-- Redeploy (in `broker/`: `pnpm run deploy`, then `pnpm db:remote` for 0012) when an app first uses verified actions, or whenever OA's broker changes are worth taking.
 - Optional: "Verify branding" with Google; delete the unused "awair-serve (air.rbw.sh)" client in GCP project `runsascoded`.
 
 ## Acceptance
